@@ -1,0 +1,55 @@
+# Concepts
+
+bit-io is organized as **two layers**. You compose a bit-level reader/writer on top of a byte-level source/sink.
+
+```
+        your code
+            │  readInt(true, 6) / writeLong(false, 47, …)
+            ▼
+   ┌─────────────────┐   bit layer  — packs/unpacks individual bits,
+   │ BitInput /      │                buffers a partial octet
+   │ BitOutput       │
+   └────────┬────────┘
+            │  reads/writes whole octets (int 0..255)
+            ▼
+   ┌─────────────────┐   byte layer — moves octets to/from an
+   │ ByteInput /     │                underlying source or sink
+   │ ByteOutput      │
+   └────────┬────────┘
+            │
+            ▼
+   byte[] · ByteBuffer · DataInput/Output · InputStream/OutputStream · Channel
+```
+
+## The byte layer — `ByteInput` / `ByteOutput`
+
+These two interfaces abstract a source and sink of **octets** (one byte at a time, as an unsigned `0..255`). They know nothing about bits. bit-io ships adapters for the common JDK sources and sinks:
+
+| Source / sink | Read | Write |
+|---------------|------|-------|
+| `byte[]` | `ArrayByteInput` | `ArrayByteOutput` |
+| `java.nio.ByteBuffer` | `BufferByteInput` | `BufferByteOutput` |
+| `java.io.DataInput` / `DataOutput` | `DataByteInput` | `DataByteOutput` |
+| `java.io.InputStream` / `OutputStream` | `StreamByteInput` | `StreamByteOutput` |
+| `java.nio.channels` byte channel | `BufferByteInput.from(ReadableByteChannel)` | `BufferByteOutput.from(WritableByteChannel)` |
+
+See [[Reading]] and [[Writing]] for constructor details. You can also implement `ByteInput`/`ByteOutput` yourself to target any other medium.
+
+## The bit layer — `BitInput` / `BitOutput`
+
+`BitInput` and `BitOutput` are the interfaces you actually call. The default implementations — `DefaultBitInput` and `DefaultBitOutput` — wrap a `ByteInput`/`ByteOutput`:
+
+```java
+final BitInput  input  = new DefaultBitInput(byteInput);
+final BitOutput output = new DefaultBitOutput(byteOutput);
+```
+
+The bit layer maintains a **current partial octet**. As you write bits they accumulate; a full byte is handed down to the `ByteOutput` only once it is complete. Reading works symmetrically: a byte is pulled up from the `ByteInput` and individual bits are served from it. This is why [[Alignment|alignment]] exists and why writers must flush.
+
+## Key properties to keep in mind
+
+- **No self-describing format.** The stream contains only the bits you write. There are no type tags, lengths, or delimiters unless you encode them. The reader must mirror the writer exactly.
+- **Big-endian bit order by default.** Multi-bit values are written most-significant bit first. Dedicated little-endian convenience methods exist for full-width integral types (e.g. `writeInt32Le` / `readInt32Le`).
+- **Sizes are in bits and are validated.** Passing an out-of-range size throws `IllegalArgumentException`. See [[Value Types]].
+
+Continue with [[Value Types]].

@@ -20,14 +20,16 @@ A `BitReader<T>` knows how to decode one `T` from a `BitInput`; a `BitWriter<T>`
 
 `lengthSize` is the number of bits used to store the length prefix — it bounds the maximum length (`2^lengthSize - 1`). Choose it to fit your data.
 
+For full 8-bit byte arrays, use the signed byte-array reader/writer. The unsigned byte-array variants are for sub-byte unsigned elements and accept element sizes `1` through `7`.
+
 ### Byte array
 
 ```java
-final BitWriter<byte[]> writer = ByteArrayWriter.ofUnsigned(16, 8); // up to 65535 bytes, 8-bit elements
+final BitWriter<byte[]> writer = ByteArrayWriter.ofSigned(16, 8); // up to 65535 bytes, 8-bit elements
 output.writeObject(writer, payload);
 output.align(1);
 
-final BitReader<byte[]> reader = ByteArrayReader.ofUnsigned(16, 8);
+final BitReader<byte[]> reader = ByteArrayReader.ofSigned(16, 8);
 final byte[] back = input.readObject(reader);
 ```
 

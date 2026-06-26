@@ -10,7 +10,7 @@ output.writeLong(false, 47, -1L);   // 47-bit signed long
 output.align(1);                    // flush the trailing partial byte
 ```
 
-- **Maven Central:** `io.github.jinahya:bit-io` (latest release **4.0.0**)
+- **Maven Central:** [`io.github.jinahya:bit-io`](https://central.sonatype.com/artifact/io.github.jinahya/bit-io)
 - **License:** Apache License 2.0
 - **Minimum runtime:** Java **1.6**
 - **Javadoc:** https://javadoc.io/doc/io.github.jinahya/bit-io

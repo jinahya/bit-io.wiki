@@ -10,6 +10,7 @@
 - [[Writing]]
 - [[Alignment]]
 - [[Objects]]
+- [[Miscellaneous Codecs]]
 
 **Help**
 - [[FAQ]]

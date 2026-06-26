@@ -26,7 +26,11 @@ Wrap your reader/writer with `FilterBitReader.nullable(...)` / `FilterBitWriter.
 
 ### Why are there `…Le` methods?
 
-Multi-bit values are big-endian (most-significant bit first) by default. The little-endian (`…Le`) convenience methods — `writeInt32Le`, `readShort16Le`, etc. — exist for full-width integral types so you can match formats that store bytes in little-endian order. See [[Value Types]].
+Multi-bit values are big-endian (most-significant bit first) by default. The little-endian (`…Le`) convenience methods — `writeInt32Le`, `readShort16Le`, `writeFloat32Le`, `readDouble64Le`, etc. — exist for full-width integral and floating-point types so you can match formats that store bytes in little-endian order. See [[Value Types]].
+
+### Is `writeHalf(5, 10, value)` the same as `writeHalf16(value)`?
+
+No. `writeHalf(5, 10, value)` uses the reduced floating-point codec bounded to half-precision widths. `writeHalf16(value)` writes conformant IEEE 754 `binary16`, including nearest-even rounding and subnormal generation. Use `writeHalf16` / `readHalf16` when you need standard half precision.
 
 ### Can I read/write directly from a file, socket, or NIO channel?
 

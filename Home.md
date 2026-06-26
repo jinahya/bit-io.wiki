@@ -27,6 +27,7 @@ output.align(1);                    // flush the trailing partial byte
 | [[Writing]] | Building a `ByteOutput`, a `BitOutput`, and writing values (incl. flushing). |
 | [[Alignment]] | `align(int)` — discarding/padding to a byte boundary, and why it matters. |
 | [[Objects]] | Reading/writing arbitrary types with `BitReader`/`BitWriter` and the built-ins. |
+| [[Miscellaneous Codecs]] | Ready-made `BitReader`/`BitWriter` codecs for LEB128, Exp-Golomb, ASN.1 lengths, Rice/Golomb values, and UUID bytes. |
 | [[FAQ]] | Common pitfalls and gotchas. |
 
 > **A note on Java 1.6:** the library targets Java 1.6, so `BitReader`/`BitWriter` implementations in these examples are written as **named classes**, not lambdas. If you are on Java 8+, consider [bit-io2](https://github.com/jinahya/bit-io2).

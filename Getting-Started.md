@@ -61,3 +61,4 @@ The reader and writer must perform the **same operations in the same order with 
 - [[Concepts]] — understand the byte layer vs. the bit layer.
 - [[Value Types]] — the full table of sizes and signed/unsigned ranges.
 - [[Objects]] — encode your own types and strings/byte arrays.
+- [[Miscellaneous Codecs]] — use bundled codecs for common binary encodings.

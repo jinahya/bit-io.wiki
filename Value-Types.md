@@ -38,7 +38,20 @@ Each integral type also has a full-width method that reads/writes the type's ent
 
 ## Floating point
 
-Both `float` and `double` support a **packed** form (you choose how many exponent and fraction bits to spend) and a **full-width lossless** form.
+`half`, `float`, and `double` values support a **packed** form (you choose how many exponent and fraction bits to spend) and a native **full-width** form.
+
+### Half precision (`binary16`)
+
+Half-precision values are exposed as Java `float` values.
+
+- **Packed/reduced:** `readHalf(exponentSize, fractionSize)` / `writeHalf(exponentSize, fractionSize, float)`
+  - `exponentSize`: `2`–`5`
+  - `fractionSize`: `2`–`10`
+  - stores `1 + exponentSize + fractionSize` bits (sign + exponent + fraction)
+- **Full width:** `readHalf16()` / `writeHalf16(float)` — 16-bit IEEE 754 `binary16`, decoded as `float`
+- **Little-endian full width:** `readHalf16Le()` / `writeHalf16Le(float)`
+
+`writeHalf(5, 10, value)` uses the reduced floating-point codec bounded to `binary16` widths. Use `writeHalf16(value)` when you need conformant IEEE 754 half precision: it rounds to nearest, ties to even, generates subnormals, and encodes the native 16-bit `binary16` layout.
 
 ### `float`
 
@@ -47,6 +60,7 @@ Both `float` and `double` support a **packed** form (you choose how many exponen
   - `fractionSize`: `2`–`23`
   - stores `1 + exponentSize + fractionSize` bits (sign + exponent + fraction)
 - **Full width (lossless):** `readFloat32()` / `writeFloat32(float)` — 32 bits via the raw IEEE-754 bits. At the native `8`/`23` widths the packed form is identical to this.
+- **Little-endian full width:** `readFloat32Le()` / `writeFloat32Le(float)`
 
 ### `double`
 
@@ -54,6 +68,7 @@ Both `float` and `double` support a **packed** form (you choose how many exponen
   - `exponentSize`: `2`–`11`
   - `fractionSize`: `2`–`52`
 - **Full width (lossless):** `readDouble64()` / `writeDouble64(double)` — 64 bits via the raw IEEE-754 bits. At the native `11`/`52` widths the packed form is identical to this.
+- **Little-endian full width:** `readDouble64Le()` / `writeDouble64Le(double)`
 
 ### Packing semantics
 
@@ -67,6 +82,10 @@ When you reduce the exponent/fraction below the native width, the conversion is 
 // 1 + 4 + 10 = 15 bits, instead of 32
 output.writeFloat(4, 10, 3.5f);
 final float v = input.readFloat(4, 10);
+
+// IEEE 754 binary16, written little-endian
+output.writeHalf16Le(1.5f);
+final float h = input.readHalf16Le();
 ```
 
 ## Objects, strings, byte arrays

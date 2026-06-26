@@ -101,6 +101,21 @@ final Point p = input.readObject(new PointReader());
 
 Because readers and writers are just objects, you can nest them (a writer for a list can delegate to an element writer, optionally wrapped with `nullable`) to build up arbitrarily structured encodings.
 
+## Miscellaneous codecs
+
+The `com.github.jinahya.bit.io.miscellaneous` package provides ready-made `BitReader`/`BitWriter` implementations for common binary encodings, including LEB128, Exp-Golomb, ASN.1 BER/DER lengths, FLAC/JPEG-LS-style Rice/Golomb values, and RFC 9562 UUID bytes.
+
+```java
+output.writeObject(Leb128Writer.UNSIGNED, 624485L);
+output.writeObject(ExpGolombUE.INSTANCE, 42L);
+output.align(1);
+
+final long a = input.readObject(Leb128Reader.UNSIGNED).longValue();
+final long b = input.readObject(ExpGolombUE.INSTANCE).longValue();
+```
+
+See [[Miscellaneous Codecs]] for the full list and usage notes.
+
 ## See also
 
 - [[Value Types]] — the primitive methods you'll call inside your readers/writers.

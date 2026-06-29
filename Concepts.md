@@ -4,7 +4,7 @@ bit-io is organized as **two layers**. You compose a bit-level reader/writer on 
 
 ```
         your code
-            │  readInt(true, 6) / writeLong(false, 47, …)
+            │  readUnsignedInt(6) / writeLong(47, ...)
             ▼
    ┌─────────────────┐   bit layer  — packs/unpacks individual bits,
    │ BitInput /      │                buffers a partial octet
@@ -45,6 +45,15 @@ final BitOutput output = new DefaultBitOutput(byteOutput);
 ```
 
 The bit layer maintains a **current partial octet**. As you write bits they accumulate; a full byte is handed down to the `ByteOutput` only once it is complete. Reading works symmetrically: a byte is pulled up from the `ByteInput` and individual bits are served from it. This is why [[Alignment|alignment]] exists and why writers must flush.
+
+For common sources and targets, `BitInputs.from(...)` and `BitOutputs.from(...)` create the byte-layer adapter and default bit-layer implementation in one call:
+
+```java
+final BitInput input = BitInputs.from(inputStream);
+final BitOutput output = BitOutputs.from(outputStream);
+```
+
+Use the explicit constructors or `BitInputs.from(ByteInput)` / `BitOutputs.from(ByteOutput)` when you need to choose the byte adapter yourself, including channel-backed adapters.
 
 ## Key properties to keep in mind
 

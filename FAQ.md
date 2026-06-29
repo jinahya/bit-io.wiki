@@ -22,7 +22,7 @@ Use **unsigned** when the value is never negative (counts, indices, enum ordinal
 
 ### How do I encode `null`?
 
-Wrap your reader/writer with `FilterBitReader.nullable(...)` / `FilterBitWriter.nullable(...)`. It prefixes a single presence bit and writes the payload only when the value is non-null. See [[Objects]].
+Wrap your reader/writer with `BitReaders.nullable(...)` / `BitWriters.nullable(...)`. It prefixes a single presence bit and writes the payload only when the value is non-null. See [[Objects]].
 
 ### Why are there `…Le` methods?
 
@@ -34,7 +34,7 @@ No. `writeHalf(5, 10, value)` uses the reduced floating-point codec bounded to h
 
 ### Can I read/write directly from a file, socket, or NIO channel?
 
-Yes — wrap any JDK source/sink with the matching adapter (`StreamByteInput`/`Output`, `DataByteInput`/`Output`, `BufferByteInput`/`Output`, or `BufferByteInput.from(channel)` / `BufferByteOutput.from(channel)` for blocking channels), or implement `ByteInput`/`ByteOutput` yourself. See [[Concepts]].
+Yes — use `BitInputs.from(...)` / `BitOutputs.from(...)` for common sources and sinks (`InputStream`, `OutputStream`, `byte[]`, `ByteBuffer`, `DataInput`, `DataOutput`, or an existing byte-layer object). For blocking channels, wrap them with `BufferByteInput.from(channel)` / `BufferByteOutput.from(channel)` and then create a `DefaultBitInput` / `DefaultBitOutput`, or use `BitInputs.from(byteInput)` / `BitOutputs.from(byteOutput)`. You can also implement `ByteInput`/`ByteOutput` yourself. See [[Concepts]].
 
 ### Does bit-io close my stream/channel?
 

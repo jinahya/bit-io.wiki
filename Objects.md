@@ -15,8 +15,9 @@ A `BitReader<T>` knows how to decode one `T` from a `BitInput`; a `BitWriter<T>`
 |------|-----------------|-------|
 | byte array | `ByteArrayReader.ofSigned(lengthSize, elementSize)` / `ofUnsigned(...)`, and `ByteArrayWriter.ofSigned/ofUnsigned(...)` | length-prefixed `byte[]`; each element is `elementSize` bits |
 | string | `new StringReader(lengthSize, charsetName)` / `new StringWriter(lengthSize, charsetName)` | length-prefixed bytes, decoded/encoded in a named charset |
-| ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | compressed 7-bit (`Byte.SIZE - 1`) elements |
-| nullable | `FilterBitReader.nullable(reader)` / `FilterBitWriter.nullable(writer)` | wraps another reader/writer and prefixes a 1-bit null flag |
+| ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | 7-bit (`Byte.SIZE - 1`) elements for US-ASCII text |
+| nullable | `BitReaders.nullable(reader)` / `BitWriters.nullable(writer)` | wraps another reader/writer and prefixes a 1-bit presence flag |
+| value filter | extend `FilterBitReader<T, U>` / `FilterBitWriter<T, U>` | maps values before/after delegating to another reader/writer |
 
 `lengthSize` is the number of bits used to store the length prefix — it bounds the maximum length (`2^lengthSize - 1`). Choose it to fit your data.
 
@@ -52,14 +53,35 @@ Wrap any reader/writer to make it tolerate `null`. A single leading bit records 
 
 ```java
 final BitWriter<String> writer =
-        FilterBitWriter.nullable(new StringWriter(16, "UTF-8"));
+        BitWriters.nullable(new StringWriter(16, "UTF-8"));
 output.writeObject(writer, maybeNull); // works whether or not maybeNull == null
 output.align(1);
 
 final BitReader<String> reader =
-        FilterBitReader.nullable(new StringReader(16, "UTF-8"));
+        BitReaders.nullable(new StringReader(16, "UTF-8"));
 final String back = input.readObject(reader); // may be null
 ```
+
+### Filtering values
+
+`FilterBitReader<T, U>` and `FilterBitWriter<T, U>` are skeletal wrappers for mapping values around another reader/writer. Override `apply(...)` to convert the delegated value.
+
+```java
+final BitReader<String> reader =
+        new FilterBitReader<String, Integer>(new BitReader<Integer>() {
+            @Override
+            public Integer read(final BitInput input) throws java.io.IOException {
+                return input.readUnsignedInt(3);
+            }
+        }) {
+            @Override
+            protected String apply(final Integer value) {
+                return "[" + value + "]";
+            }
+        };
+```
+
+For a no-op wrapper, use `FilterBitReaders.identity(delegate)` / `FilterBitWriters.identity(delegate)`.
 
 ## Writing your own `BitReader` / `BitWriter`
 
@@ -76,8 +98,8 @@ final class Point {
 final class PointWriter implements BitWriter<Point> {
     @Override
     public void write(final BitOutput output, final Point value) throws java.io.IOException {
-        output.writeInt(true, 12, value.x);
-        output.writeInt(true, 12, value.y);
+        output.writeUnsignedInt(12, value.x);
+        output.writeUnsignedInt(12, value.y);
     }
 }
 
@@ -85,8 +107,8 @@ final class PointWriter implements BitWriter<Point> {
 final class PointReader implements BitReader<Point> {
     @Override
     public Point read(final BitInput input) throws java.io.IOException {
-        final int x = input.readInt(true, 12);
-        final int y = input.readInt(true, 12);
+        final int x = input.readUnsignedInt(12);
+        final int y = input.readUnsignedInt(12);
         return new Point(x, y);
     }
 }
@@ -99,19 +121,19 @@ output.align(1);
 final Point p = input.readObject(new PointReader());
 ```
 
-Because readers and writers are just objects, you can nest them (a writer for a list can delegate to an element writer, optionally wrapped with `nullable`) to build up arbitrarily structured encodings.
+Because readers and writers are just objects, you can nest them (a writer for a list can delegate to an element writer, optionally wrapped with `BitWriters.nullable(...)`) to build up arbitrarily structured encodings.
 
 ## Miscellaneous codecs
 
-The `com.github.jinahya.bit.io.miscellaneous` package provides ready-made `BitReader`/`BitWriter` implementations for common binary encodings, including LEB128, Exp-Golomb, ASN.1 BER/DER lengths, FLAC/JPEG-LS-style Rice/Golomb values, and RFC 9562 UUID bytes.
+The `com.github.jinahya.bit.io.miscellaneous` package provides ready-made readers and writers for common binary encodings, including LEB128, Exp-Golomb, ASN.1, CBOR, HPACK/QPACK prefix integers, FLAC/JPEG-LS-style Rice/Golomb values, and RFC 9562 UUID bytes.
 
 ```java
-output.writeObject(Leb128Writer.UNSIGNED, 624485L);
-output.writeObject(ExpGolombUE.INSTANCE, 42L);
+output.writeLong(Leb128Writer.UNSIGNED, 624485L);
+output.writeLong(ExpGolombUE.INSTANCE, 42L);
 output.align(1);
 
-final long a = input.readObject(Leb128Reader.UNSIGNED).longValue();
-final long b = input.readObject(ExpGolombUE.INSTANCE).longValue();
+final long a = input.readLong(Leb128Reader.UNSIGNED);
+final long b = input.readLong(ExpGolombUE.INSTANCE);
 ```
 
 See [[Miscellaneous Codecs]] for the full list and usage notes.

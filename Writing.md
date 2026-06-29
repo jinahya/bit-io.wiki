@@ -6,6 +6,12 @@ Writing mirrors [[Reading]]:
 2. Wrap it in a `BitOutput` (use `DefaultBitOutput`).
 3. Write values — then **flush the trailing partial byte** with `align(...)`.
 
+For the common target types, `BitOutputs.from(...)` combines the first two steps:
+
+```java
+final BitOutput output = BitOutputs.from(outputStream); // OutputStream, byte[], ByteBuffer, DataOutput, or ByteOutput
+```
+
 ## 1. Prepare a `ByteOutput`
 
 The output classes mirror the input ones one-for-one:
@@ -25,15 +31,21 @@ BufferByteOutput.from(java.nio.channels.WritableByteChannel channel); // blockin
 final BitOutput output = new DefaultBitOutput(byteOutput);
 ```
 
+Equivalent factory calls are available for `ByteOutput`, `OutputStream`, `byte[]`, `ByteBuffer`, and `DataOutput`:
+
+```java
+final BitOutput output = BitOutputs.from(byteOutput);
+```
+
 ## 3. Write values
 
 ```java
 final BitOutput output; // built as above
 
 output.writeBoolean(false);          // 1-bit boolean        (1 bit,  total 1)
-output.writeInt(false, 9, -72);      // 9-bit signed int     (9 bits, total 10)
+output.writeInt(9, -72);             // 9-bit signed int     (9 bits, total 10)
 output.writeBoolean(true);           // 1-bit boolean        (1 bit,  total 11)
-output.writeLong(true, 33, 99L);     // 33-bit unsigned long (33 bits, total 44)
+output.writeUnsignedLong(33, 99L);   // 33-bit unsigned long (33 bits, total 44)
 
 final long padded = output.align(4); // align to 4-byte bound (20 bits, total 64)
 assert padded == 20L;

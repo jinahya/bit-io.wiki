@@ -34,11 +34,11 @@ Whatever the writer pads, the reader must discard. **Reading and writing must us
 
 ```java
 // writer
-output.writeInt(true, 6, 42);
+output.writeUnsignedInt(6, 42);
 output.align(1);              // pads 2 bits
 
 // reader — same argument, same position
-input.readInt(true, 6);      // 42
+input.readUnsignedInt(6);    // 42
 input.align(1);              // discards the same 2 bits
 ```
 

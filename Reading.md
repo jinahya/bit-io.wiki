@@ -6,6 +6,12 @@ Reading is a two-step setup followed by value reads:
 2. Wrap it in a `BitInput` (use `DefaultBitInput`).
 3. Read values in the same order and with the same sizes the writer used.
 
+For the common source types, `BitInputs.from(...)` combines the first two steps:
+
+```java
+final BitInput input = BitInputs.from(inputStream); // InputStream, byte[], ByteBuffer, DataInput, or ByteInput
+```
+
 ## 1. Prepare a `ByteInput`
 
 ```java
@@ -25,14 +31,20 @@ BufferByteInput.from(java.nio.channels.ReadableByteChannel channel); // blocking
 final BitInput input = new DefaultBitInput(byteInput);
 ```
 
+Equivalent factory calls are available for `ByteInput`, `InputStream`, `byte[]`, `ByteBuffer`, and `DataInput`:
+
+```java
+final BitInput input = BitInputs.from(byteInput);
+```
+
 ## 3. Read values
 
 ```java
 final BitInput input; // built as above
 
-final boolean b    = input.readBoolean();     // 1-bit boolean       (1 bit,  total 1)
-final int     ui6  = input.readInt(true, 6);  // 6-bit unsigned int  (6 bits, total 7)
-final long    sl47 = input.readLong(false, 47); // 47-bit signed long (47 bits, total 54)
+final boolean b    = input.readBoolean();       // 1-bit boolean       (1 bit,  total 1)
+final int     ui6  = input.readUnsignedInt(6);  // 6-bit unsigned int  (6 bits, total 7)
+final long    sl47 = input.readLong(47);        // 47-bit signed long  (47 bits, total 54)
 
 final long discarded = input.align(1);        // align to next byte  (2 bits, total 56)
 assert discarded == 2L;
@@ -48,7 +60,7 @@ b        llllllll llllllll llllllll llllllll llllllll llllll
 ## Rules
 
 - **Mirror the writer exactly.** The stream has no embedded type or length information; the reader's sequence of calls *is* the schema. A mismatch in order, size, or sign silently yields wrong values (or an `EOFException` at the byte layer).
-- **End-of-input** surfaces as the underlying source's end signal (e.g. `EOFException` / `-1`) propagated as `IOException`.
+- **End-of-input** surfaces as the underlying source's end signal. Stream, data-input, and channel backed sources throw `EOFException`; buffer-backed sources can throw `BufferUnderflowException` when the caller-managed buffer is exhausted.
 - **Align symmetrically.** If the writer padded with `align(n)` at some position, the reader must `align(n)` at the same position to discard those bits. See [[Alignment]].
 
 ## See also

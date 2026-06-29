@@ -4,6 +4,7 @@
 
 - Java **1.6** or later at runtime.
 - A build tool that can resolve dependencies from Maven Central.
+- No runtime dependencies.
 
 ## Add the dependency
 
@@ -13,17 +14,39 @@
 <dependency>
     <groupId>io.github.jinahya</groupId>
     <artifactId>bit-io</artifactId>
-    <version>4.0.0</version>
+    <version>${bit-io.version}</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'io.github.jinahya:bit-io:4.0.0'
+implementation "io.github.jinahya:bit-io:${bitIoVersion}"
 ```
 
 > Check [Maven Central](https://central.sonatype.com/artifact/io.github.jinahya/bit-io) for the newest version.
+
+### Legacy JVM classifiers
+
+Retro-translated artifacts are also published for older JVMs:
+
+```xml
+<dependency>
+    <groupId>io.github.jinahya</groupId>
+    <artifactId>bit-io</artifactId>
+    <version>${bit-io.version}</version>
+    <classifier>retrotranslated13</classifier>
+</dependency>
+```
+
+```xml
+<dependency>
+    <groupId>io.github.jinahya</groupId>
+    <artifactId>bit-io</artifactId>
+    <version>${bit-io.version}</version>
+    <classifier>retrotranslated14</classifier>
+</dependency>
+```
 
 ## Your first round-trip
 
@@ -35,22 +58,21 @@ import java.io.*;
 
 // ----- write -----
 final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-final BitOutput output = new DefaultBitOutput(new StreamByteOutput(baos));
+final BitOutput output = BitOutputs.from(baos);
 
 output.writeBoolean(true);        // 1 bit
-output.writeInt(true, 6, 42);     // 6-bit unsigned int (0..63)
-output.writeLong(false, 47, -7L); // 47-bit signed long
+output.writeUnsignedInt(6, 42);   // 6-bit unsigned int (0..63)
+output.writeLong(47, -7L);        // 47-bit signed long
 output.align(1);                  // pad to the next byte boundary -> flushes
 
 final byte[] encoded = baos.toByteArray();
 
 // ----- read -----
-final BitInput input = new DefaultBitInput(
-        new StreamByteInput(new ByteArrayInputStream(encoded)));
+final BitInput input = BitInputs.from(new ByteArrayInputStream(encoded));
 
 final boolean flag = input.readBoolean();   // true
-final int     n    = input.readInt(true, 6);  // 42
-final long    big  = input.readLong(false, 47); // -7
+final int     n    = input.readUnsignedInt(6); // 42
+final long    big  = input.readLong(47);       // -7
 input.align(1);                              // discard the matching padding
 ```
 

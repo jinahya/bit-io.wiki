@@ -2,7 +2,7 @@
 
 All sizes are expressed in **bits**. Sizes are validated at call time; an out-of-range size throws `IllegalArgumentException`.
 
-The `unsigned` flag (where present) selects the representation:
+Integral types have separate signed and unsigned methods:
 
 - **signed** values use two's-complement and reserve one bit for the sign, so a signed value of `n` bits covers `-2^(n-1) .. 2^(n-1)-1`.
 - **unsigned** values use all `n` bits for magnitude, covering `0 .. 2^n-1`. Because the sign bit is no longer needed, the maximum unsigned size for each integral type is **one less** than its signed maximum.
@@ -12,17 +12,19 @@ The `unsigned` flag (where present) selects the representation:
 | Type | Read | Write | Signed size | Unsigned size |
 |------|------|-------|-------------|----------------|
 | `boolean` | `readBoolean()` | `writeBoolean(boolean)` | — (always 1 bit) | — |
-| `byte` | `readByte(unsigned, size)` | `writeByte(unsigned, size, byte)` | `1`–`8` | `1`–`7` |
-| `short` | `readShort(unsigned, size)` | `writeShort(unsigned, size, short)` | `1`–`16` | `1`–`15` |
-| `int` | `readInt(unsigned, size)` | `writeInt(unsigned, size, int)` | `1`–`32` | `1`–`31` |
-| `long` | `readLong(unsigned, size)` | `writeLong(unsigned, size, long)` | `1`–`64` | `1`–`63` |
+| `byte` | `readByte(size)` / `readUnsignedByte(size)` | `writeByte(size, byte)` / `writeUnsignedByte(size, byte)` | `1`–`8` | `1`–`7` |
+| `short` | `readShort(size)` / `readUnsignedShort(size)` | `writeShort(size, short)` / `writeUnsignedShort(size, short)` | `1`–`16` | `1`–`15` |
+| `int` | `readInt(size)` / `readUnsignedInt(size)` | `writeInt(size, int)` / `writeUnsignedInt(size, int)` | `1`–`32` | `1`–`31` |
+| `long` | `readLong(size)` / `readUnsignedLong(size)` | `writeLong(size, long)` / `writeUnsignedLong(size, long)` | `1`–`64` | `1`–`63` |
 | `char` | `readChar(size)` | `writeChar(size, char)` | — | `1`–`16` (always unsigned) |
 
 ```java
-output.writeByte(true, 4, (byte) 0xA);   // 4-bit unsigned -> 0..15
-output.writeInt(false, 12, -300);        // 12-bit signed  -> -2048..2047
-final int code = input.readInt(true, 6); // 6-bit unsigned -> 0..63
+output.writeUnsignedByte(4, (byte) 0xA); // 4-bit unsigned -> 0..15
+output.writeInt(12, -300);               // 12-bit signed  -> -2048..2047
+final int code = input.readUnsignedInt(6); // 6-bit unsigned -> 0..63
 ```
+
+The older overloads with an explicit `unsigned` boolean, such as `readInt(true, 6)` and `writeLong(false, 47, value)`, are still present for compatibility but are deprecated in favor of the signed/unsigned method names above.
 
 ### Full-width convenience methods
 

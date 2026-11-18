@@ -36,6 +36,30 @@ No. `writeHalf(5, 10, value)` uses the reduced floating-point codec bounded to h
 
 Yes — use `BitInputs.from(...)` / `BitOutputs.from(...)` for common sources and sinks (`InputStream`, `OutputStream`, `byte[]`, `ByteBuffer`, `DataInput`, `DataOutput`, or an existing byte-layer object). For blocking channels, wrap them with `BufferByteInput.from(channel)` / `BufferByteOutput.from(channel)` and then create a `DefaultBitInput` / `DefaultBitOutput`, or use `BitInputs.from(byteInput)` / `BitOutputs.from(byteOutput)`. You can also implement `ByteInput`/`ByteOutput` yourself. See [[Concepts]].
 
+### `BitInputs.from(dataInputStream)` doesn't compile — "reference to from is ambiguous".
+
+`DataInputStream` is both an `InputStream` and a `DataInput`, and both have a `from(...)` overload. Use `BitInputs.fromDataInput(dataInputStream)` (and `BitOutputs.fromDataOutput(dataOutputStream)` for `DataOutputStream`). See [[Reading]] / [[Writing]].
+
+### `StringReader` / `StringWriter` are "ambiguous" or have the wrong constructor.
+
+You probably imported both `com.github.jinahya.bit.io.*` and `java.io.*`; both packages have a `StringReader` and a `StringWriter`. Import the bit-io classes (or the `java.io` classes you need) explicitly.
+
+### My ASCII strings come back with `?` in them.
+
+`StringWriter.ofAscii(...)` silently replaces characters that aren't US-ASCII with `'?'`. Use `StringWriter.ofAsciiStrict(...)` to get an `IllegalArgumentException` instead (nothing is written), or use `new StringWriter(lengthSize, "UTF-8")` for non-ASCII text. See [[Objects#ascii-strings|Objects]].
+
+### `getCount()` on my input is one more than on my output.
+
+That's expected mid-octet: `BitInput.getCount()` includes the octet currently being read, while `BitOutput.getCount()` only counts completed octets. They agree after both sides `align(...)`. See [[Reading#counting-bytes|Reading]].
+
+### Reading from / writing to my `SocketChannel` pegs a CPU core.
+
+The channel-backed adapters (`BufferByteInput.from(channel)` / `BufferByteOutput.from(channel)`) expect a **blocking** channel. With a non-blocking one, a read or write that makes no progress is retried in a tight loop until it does. Configure the channel as blocking (`channel.configureBlocking(true)`), or do your own readiness handling and feed bit-io from a buffer.
+
+### The target threw in the middle of a write — can I keep using the `BitOutput`?
+
+No. The exception reaches you unchanged, but the output's state afterwards is unspecified (it may still hold the failed octet). Discard it, along with what was written to the target. See [[Writing#when-the-target-fails|Writing]].
+
 ### Does bit-io close my stream/channel?
 
 No. bit-io does not own the underlying source/sink. After your final `align(...)`, you are responsible for flushing and closing the `OutputStream`, `ByteBuffer`, channel, etc.

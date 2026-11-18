@@ -13,24 +13,26 @@ A `BitReader<T>` knows how to decode one `T` from a `BitInput`; a `BitWriter<T>`
 
 | Kind | Reader / Writer | Notes |
 |------|-----------------|-------|
-| byte array | `ByteArrayReader.ofSigned(lengthSize, elementSize)` / `ofUnsigned(...)`, and `ByteArrayWriter.ofSigned/ofUnsigned(...)` | length-prefixed `byte[]`; each element is `elementSize` bits |
+| byte array | `new ByteArrayReader.Signed8(lengthSize)` / `new ByteArrayWriter.Signed8(lengthSize)` | length-prefixed `byte[]` of full 8-bit elements |
+| byte array (sub-byte elements) | `new ByteArrayReader.Signed(lengthSize, elementSize)` / `.Unsigned(...)` / `.Unsigned7(lengthSize)`, and the same nested classes of `ByteArrayWriter` | length-prefixed `byte[]`; each element is `elementSize` bits |
 | string | `new StringReader(lengthSize, charsetName)` / `new StringWriter(lengthSize, charsetName)` | length-prefixed bytes, decoded/encoded in a named charset |
-| ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | 7-bit (`Byte.SIZE - 1`) elements for US-ASCII text |
+| ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | 7-bit (`Byte.SIZE - 1`) elements for US-ASCII text; non-ASCII characters become `'?'` |
+| strict ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAsciiStrict(lengthSize)` | same wire format; the writer rejects non-ASCII characters |
 | nullable | `BitReaders.nullable(reader)` / `BitWriters.nullable(writer)` | wraps another reader/writer and prefixes a 1-bit presence flag |
 | value filter | extend `FilterBitReader<T, U>` / `FilterBitWriter<T, U>` | maps values before/after delegating to another reader/writer |
 
 `lengthSize` is the number of bits used to store the length prefix — it bounds the maximum length (`2^lengthSize - 1`). Choose it to fit your data.
 
-For full 8-bit byte arrays, use the signed byte-array reader/writer. The unsigned byte-array variants are for sub-byte unsigned elements and accept element sizes `1` through `7`.
+For full 8-bit byte arrays, use `Signed8` (signed elements of 8 bits). The unsigned variants are for sub-byte unsigned elements and accept element sizes `1` through `7`; `Unsigned7` is the 7-bit shorthand. All of them are nested classes of `ByteArrayReader` / `ByteArrayWriter`, which you can also construct directly with `(lengthSize, elementUnsigned, elementSize)`.
 
 ### Byte array
 
 ```java
-final BitWriter<byte[]> writer = ByteArrayWriter.ofSigned(16, 8); // up to 65535 bytes, 8-bit elements
+final BitWriter<byte[]> writer = new ByteArrayWriter.Signed8(16); // up to 65535 bytes, 8-bit elements
 output.writeObject(writer, payload);
 output.align(1);
 
-final BitReader<byte[]> reader = ByteArrayReader.ofSigned(16, 8);
+final BitReader<byte[]> reader = new ByteArrayReader.Signed8(16);
 final byte[] back = input.readObject(reader);
 ```
 
@@ -45,7 +47,21 @@ final BitReader<String> reader = new StringReader(16, "UTF-8");
 final String back = input.readObject(reader);
 ```
 
-For text known to be ASCII, the `ofAscii(lengthSize)` variants pack each character into 7 bits instead of 8.
+> **Imports:** `com.github.jinahya.bit.io.StringReader` / `StringWriter` share their simple names with `java.io.StringReader` / `java.io.StringWriter`. If you import both packages with wildcards (`com.github.jinahya.bit.io.*` and `java.io.*`), the names are ambiguous and won't compile; import the bit-io classes explicitly.
+
+### ASCII strings
+
+For ASCII text, the `ofAscii(lengthSize)` variants pack each character into 7 bits instead of 8.
+
+`StringWriter.ofAscii(lengthSize)` encodes with `String.getBytes(US-ASCII)`, which **silently replaces** every character that can't be mapped to ASCII — including an unpaired surrogate — with `'?'`. `"é"` is read back as `"?"`, indistinguishable from a literal question mark.
+
+When that substitution would hide a bug, use `StringWriter.ofAsciiStrict(lengthSize)`. It writes exactly the same bits as `ofAscii` for ASCII input (so `StringReader.ofAscii` reads it), but throws `IllegalArgumentException` — naming the offending character and its index — **before writing any bits** when the value contains a character above `U+007F`:
+
+```java
+final BitWriter<String> writer = StringWriter.ofAsciiStrict(8);
+output.writeObject(writer, "ASCII only");   // ok
+output.writeObject(writer, "caf\u00e9");     // IllegalArgumentException, nothing written
+```
 
 ### Nullable values
 

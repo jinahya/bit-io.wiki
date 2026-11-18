@@ -30,5 +30,6 @@ output.align(1);                    // flush the trailing partial byte
 | [[Objects]] | Reading/writing arbitrary types with `BitReader`/`BitWriter` and the built-ins. |
 | [[Miscellaneous Codecs]] | Ready-made codecs for LEB128, Exp-Golomb, ASN.1, CBOR, HPACK/QPACK prefix integers, Rice/Golomb values, and UUID bytes. |
 | [[FAQ]] | Common pitfalls and gotchas. |
+| [[Building]] | Building and testing bit-io itself: JDK, Maven profiles, CI. |
 
 > **A note on Java 1.6:** the library targets Java 1.6, so `BitReader`/`BitWriter` implementations in these examples are written as **named classes**, not lambdas. If you are on Java 8+, consider [bit-io2](https://github.com/jinahya/bit-io2).

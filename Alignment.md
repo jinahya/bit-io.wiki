@@ -16,7 +16,9 @@ final long discarded = input.align(1);  // align to the next byte; discards 0..7
 final long padded     = output.align(1);  // align to the next byte; pads 0..7 zero bits
 ```
 
-The argument is a number of **bytes**, not bits. `align(1)` snaps to the next byte; `align(4)` snaps to the next 4-byte (32-bit) boundary, padding/discarding up to 31 bits.
+The argument is a number of **bytes**, not bits. `align(1)` snaps to the next byte; `align(4)` snaps to the next 4-byte (32-bit) boundary, padding/discarding up to 31 bits. `align(0)` or a negative argument throws `IllegalArgumentException`.
+
+The "bytes read/written so far" are what `getCount()` reports. On the input side that count includes the current, partially-consumed octet; on the output side only completed octets are counted. `align` accounts for that difference, so the same `align(n)` on both sides stays in sync. See [[Reading#counting-bytes|Reading]] and [[Writing#counting-bytes|Writing]].
 
 ## Two reasons you need it
 

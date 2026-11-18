@@ -15,6 +15,9 @@
 **Help**
 - [[FAQ]]
 
+**Development**
+- [[Building]]
+
 **Links**
 - [Maven Central](https://central.sonatype.com/artifact/io.github.jinahya/bit-io)
 - [Javadoc](https://javadoc.io/doc/io.github.jinahya/bit-io)

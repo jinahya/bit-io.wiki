@@ -54,7 +54,8 @@ The example below writes a few odd-sized values to a `byte[]` and reads them bac
 
 ```java
 import com.github.jinahya.bit.io.*;
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 
 // ----- write -----
 final ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -75,6 +76,8 @@ final int     n    = input.readUnsignedInt(6); // 42
 final long    big  = input.readLong(47);       // -7
 input.align(1);                              // discard the matching padding
 ```
+
+> Import `java.io` classes explicitly rather than with `java.io.*`: bit-io's `StringReader` / `StringWriter` would otherwise clash with `java.io.StringReader` / `java.io.StringWriter`.
 
 The reader and writer must perform the **same operations in the same order with the same sizes** — including the same `align(...)` argument at the same position. The bit stream carries no type or length metadata of its own; the layout is defined entirely by your code.
 

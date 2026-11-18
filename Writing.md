@@ -12,6 +12,8 @@ For the common target types, `BitOutputs.from(...)` combines the first two steps
 final BitOutput output = BitOutputs.from(outputStream); // OutputStream, byte[], ByteBuffer, DataOutput, or ByteOutput
 ```
 
+For a `DataOutputStream` (which is both an `OutputStream` and a `DataOutput`), use `BitOutputs.fromDataOutput(dataOutputStream)`; `BitOutputs.from(dataOutputStream)` is ambiguous and won't compile.
+
 ## 1. Prepare a `ByteOutput`
 
 The output classes mirror the input ones one-for-one:
@@ -25,6 +27,8 @@ new StreamByteOutput(java.io.OutputStream target);
 BufferByteOutput.from(java.nio.channels.WritableByteChannel channel); // blocking channels
 ```
 
+`BufferByteOutput.from(channel)` writes each byte through to the channel (one channel write per byte). **The channel must be in blocking mode — that is the caller's responsibility.** A channel write that writes no bytes is retried immediately, with no pause and no limit, until the byte is accepted; with a non-blocking channel, `write(int)` busy-waits at full CPU. No bytes are lost or duplicated by those retries.
+
 ## 2. Create a `BitOutput`
 
 ```java
@@ -35,6 +39,7 @@ Equivalent factory calls are available for `ByteOutput`, `OutputStream`, `byte[]
 
 ```java
 final BitOutput output = BitOutputs.from(byteOutput);
+final BitOutput dataBitOutput = BitOutputs.fromDataOutput(dataOutput); // unambiguous for DataOutputStream
 ```
 
 ## 3. Write values
@@ -72,6 +77,30 @@ output.align(1); // pad 0..7 zero bits so the last byte is emitted
 `align(1)` pads to the next byte; any positive argument works (it pads to that many-byte boundary). The reader must use the **same** `align` argument at the **same** position. See [[Alignment]] for the full semantics.
 
 > Flushing/closing the underlying stream or channel is your responsibility — bit-io does not own it. Call `align(...)` first, then flush/close your `OutputStream`, `ByteBuffer`, etc.
+
+## Counting bytes
+
+`BitOutput.getCount()` returns the number of octets **written** to the byte target so far. Only complete octets count; the bits of the current partial octet are not included until it is completed (by more writes or by `align`):
+
+```java
+final BitOutput output = BitOutputs.from(new byte[1]);
+output.writeBoolean(true);
+output.getCount();   // 0 — the octet isn't complete yet
+output.align(1);
+output.getCount();   // 1
+```
+
+Note the asymmetry with `BitInput.getCount()`, which counts an octet as soon as it is fetched (see [[Reading#counting-bytes|Reading]]).
+
+## When the target fails
+
+An exception thrown by the underlying target — an `IOException` from a stream or channel, or an unchecked one such as `ArrayIndexOutOfBoundsException` from a full `byte[]` or `BufferOverflowException` from a full `ByteBuffer` — propagates to your code **unchanged**.
+
+After that, the `BitOutput`'s state, including `getCount()`, is **unspecified**: it may still hold the octet that failed to be written, and it may or may not retry that octet on later calls. Treat the failure as terminal — **discard the output** (and whatever was already written to the target) rather than continuing to use it.
+
+Since nothing in bit-io closes or flushes the output for you, no clean-up call can run after the failure and mask the original exception.
+
+For a caller-managed `ByteBuffer` target, check `buffer.hasRemaining()` and drain the buffer *before* it fills, instead of relying on `BufferOverflowException`.
 
 ## See also
 

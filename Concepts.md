@@ -55,10 +55,19 @@ final BitOutput output = BitOutputs.from(outputStream);
 
 Use the explicit constructors or `BitInputs.from(ByteInput)` / `BitOutputs.from(ByteOutput)` when you need to choose the byte adapter yourself, including channel-backed adapters.
 
+`DataInputStream` is both an `InputStream` and a `DataInput` (and `DataOutputStream` both an `OutputStream` and a `DataOutput`), so `BitInputs.from(dataInputStream)` is an ambiguous call that won't compile. Use the explicitly named factories instead:
+
+```java
+final BitInput input = BitInputs.fromDataInput(dataInputStream);
+final BitOutput output = BitOutputs.fromDataOutput(dataOutputStream);
+```
+
 ## Key properties to keep in mind
 
 - **No self-describing format.** The stream contains only the bits you write. There are no type tags, lengths, or delimiters unless you encode them. The reader must mirror the writer exactly.
 - **Big-endian bit order by default.** Multi-bit values are written most-significant bit first. Dedicated little-endian convenience methods exist for full-width integral and floating-point types (e.g. `writeInt32Le` / `readInt32Le`, `writeFloat32Le` / `readFloat32Le`).
 - **Sizes are in bits and are validated.** Passing an out-of-range size throws `IllegalArgumentException`. See [[Value Types]].
+- **Failures pass straight through.** An exception from the byte layer (checked or unchecked) reaches your code unchanged. After an exception from the underlying *target*, a `BitOutput`'s state is unspecified — discard it. See [[Writing#when-the-target-fails|Writing]].
+- **bit-io never owns the source/sink.** It doesn't close or flush streams, buffers, or channels.
 
 Continue with [[Value Types]].

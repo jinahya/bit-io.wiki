@@ -12,6 +12,8 @@ For the common source types, `BitInputs.from(...)` combines the first two steps:
 final BitInput input = BitInputs.from(inputStream); // InputStream, byte[], ByteBuffer, DataInput, or ByteInput
 ```
 
+For a `DataInputStream` (which is both an `InputStream` and a `DataInput`), use `BitInputs.fromDataInput(dataInputStream)`; `BitInputs.from(dataInputStream)` is ambiguous and won't compile.
+
 ## 1. Prepare a `ByteInput`
 
 ```java
@@ -23,7 +25,9 @@ new StreamByteInput(java.io.InputStream source);
 BufferByteInput.from(java.nio.channels.ReadableByteChannel channel); // blocking channels
 ```
 
-`BufferByteInput.from(channel)` reads through the channel as octets are requested; use it with blocking channels.
+`BufferByteInput.from(channel)` reads through the channel as octets are requested (one channel read per byte, so wrap the channel in a buffering layer when throughput matters).
+
+**The channel must be in blocking mode — that is the caller's responsibility.** A channel read that reads no bytes is retried immediately, with no pause and no limit, until at least one byte arrives or the channel reaches its end. With a non-blocking channel, `read()` therefore busy-waits, occupying the calling thread at full CPU until data is available. No bytes are lost or duplicated by those retries.
 
 ## 2. Create a `BitInput`
 
@@ -35,6 +39,7 @@ Equivalent factory calls are available for `ByteInput`, `InputStream`, `byte[]`,
 
 ```java
 final BitInput input = BitInputs.from(byteInput);
+final BitInput dataBitInput = BitInputs.fromDataInput(dataInput); // unambiguous for DataInputStream
 ```
 
 ## 3. Read values
@@ -60,8 +65,23 @@ b        llllllll llllllll llllllll llllllll llllllll llllll
 ## Rules
 
 - **Mirror the writer exactly.** The stream has no embedded type or length information; the reader's sequence of calls *is* the schema. A mismatch in order, size, or sign silently yields wrong values (or an `EOFException` at the byte layer).
-- **End-of-input** surfaces as the underlying source's end signal. Stream, data-input, and channel backed sources throw `EOFException`; buffer-backed sources can throw `BufferUnderflowException` when the caller-managed buffer is exhausted.
+- **End-of-input** surfaces as the underlying source's end signal. Stream, data-input, and channel backed sources throw `EOFException`; buffer-backed sources can throw `BufferUnderflowException` when the caller-managed buffer is exhausted. A channel-backed source stays at end-of-input: once the channel is exhausted, every further `read()` throws `EOFException` again (it re-probes the channel, so it resumes if the channel later yields more bytes).
 - **Align symmetrically.** If the writer padded with `align(n)` at some position, the reader must `align(n)` at the same position to discard those bits. See [[Alignment]].
+
+## Counting bytes
+
+`BitInput.getCount()` returns the number of octets **fetched** from the byte source so far — *including* the current, partially-consumed octet. An octet is counted as soon as its first bit is read:
+
+```java
+final BitInput input = BitInputs.from(new byte[1]);
+input.getCount();    // 0
+input.readBoolean(); // fetches the octet
+input.getCount();    // 1 — although only 1 of its 8 bits has been read
+input.align(1);
+input.getCount();    // 1
+```
+
+This differs from `BitOutput.getCount()`, which counts an octet only once it has been fully written (see [[Writing#counting-bytes|Writing]]). For the same sequence of bit operations, an input's count can be one ahead of the output's until both are aligned.
 
 ## See also
 

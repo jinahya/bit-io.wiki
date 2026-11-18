@@ -28,7 +28,7 @@ output.align(1);                    // flush the trailing partial byte
 | [[Writing]] | Building a `ByteOutput`, a `BitOutput`, and writing values (incl. flushing). |
 | [[Alignment]] | `align(int)` — discarding/padding to a byte boundary, and why it matters. |
 | [[Objects]] | Reading/writing arbitrary types with `BitReader`/`BitWriter` and the built-ins. |
-| [[Miscellaneous Codecs]] | Ready-made codecs for LEB128, Exp-Golomb, ASN.1, CBOR, HPACK/QPACK prefix integers, Rice/Golomb values, and UUID bytes. |
+| [[Miscellaneous Codecs]] | Ready-made codecs, by publisher: LEB128, Exp-Golomb, ASN.1, CBOR, HPACK/QPACK prefix integers, Rice/Golomb values, UUID bytes, IEEE 754 decimals, BSON `Decimal128`, SQLite varints, and SQL Server `hierarchyid`. |
 | [[FAQ]] | Common pitfalls and gotchas. |
 | [[Building]] | Building and testing bit-io itself: JDK, Maven profiles, CI. |
 

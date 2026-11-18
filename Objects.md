@@ -141,9 +141,13 @@ Because readers and writers are just objects, you can nest them (a writer for a 
 
 ## Miscellaneous codecs
 
-The `com.github.jinahya.bit.io.miscellaneous` package provides ready-made readers and writers for common binary encodings, including LEB128, Exp-Golomb, ASN.1, CBOR, HPACK/QPACK prefix integers, FLAC/JPEG-LS-style Rice/Golomb values, and RFC 9562 UUID bytes.
+The `com.github.jinahya.bit.io.miscellaneous` subpackages provide ready-made readers and writers for publicly specified binary encodings, grouped by publisher: LEB128 (`w3c`), Exp-Golomb, ASN.1, and JPEG-LS Golomb values (`itu`), CBOR, HPACK/QPACK prefix integers, FLAC Rice values, and RFC 9562 UUID bytes (`ietf`), IEEE 754 decimals (`ieee`), BSON `Decimal128` (`mongodb`), the SQLite varint (`sqlite`), and SQL Server `hierarchyid` (`microsoft`).
 
 ```java
+import com.github.jinahya.bit.io.miscellaneous.itu.ExpGolombUE;
+import com.github.jinahya.bit.io.miscellaneous.w3c.Leb128Reader;
+import com.github.jinahya.bit.io.miscellaneous.w3c.Leb128Writer;
+
 output.writeLong(Leb128Writer.UNSIGNED, 624485L);
 output.writeLong(ExpGolombUE.INSTANCE, 42L);
 output.align(1);

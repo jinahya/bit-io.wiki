@@ -15,7 +15,9 @@ JAVA_HOME=/path/to/jdk8 mvn verify
 
 ## Integration tests and live standards documents
 
-The integration tests in `com.github.jinahya.bit.io.miscellaneous` check the codecs against vectors from official documents — RFCs (CBOR, HPACK/QPACK, FLAC, UUID), ITU-T recommendations (ASN.1 X.690, H.264/H.265, JPEG-LS T.87) and the WebAssembly spec. The vectors are **checked in** with references to their sources, so the default `verify` needs no network access to those sites.
+The integration tests in the `com.github.jinahya.bit.io.miscellaneous` subpackages check the codecs against vectors from official documents — RFCs (CBOR, HPACK/QPACK, FLAC, UUID), ITU-T recommendations (ASN.1 X.690, H.264/H.265, JPEG-LS T.87) and the WebAssembly spec. The vectors are **checked in** with references to their sources, so the default `verify` needs no network access to those sites.
+
+Two reference suites can't be redistributed with the project: the General Decimal Arithmetic testcases (`dectest.zip`; "All rights reserved") and the BSON Corpus (CC BY-NC-SA). The unit tests cite selected vectors from them, while `DecimalDpdIT` and `BsonDecimal128IT` download and run the **complete** suites — so those two ITs run only with the `live-sources` profile and are reported as skipped otherwise.
 
 To also check the vectors against the live documents, enable the `live-sources` profile:
 

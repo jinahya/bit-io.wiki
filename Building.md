@@ -5,7 +5,7 @@ This page is for working on bit-io itself. To *use* the library, see [[Getting S
 ## Requirements
 
 - **JDK 25.** Main sources compile with `--release 17` (the jar runs on Java 17+), which also checks every reference against the Java 17 API; tests compile with `--release 25`. The enforcer requires JDK 25 to build.
-- **Multi-release jar.** `src/main/java22` (the `MemorySegment` adapters) compiles with `--release 22` into `META-INF/versions/22`. The tests compile those sources too, because they run from `target/classes`, where the versioned classes aren't visible.
+- **Multi-release jar.** `src/main/java22` (the `MemorySegment` adapters) compiles with `--release 22` into `META-INF/versions/22`. The tests compile those sources too, because they run from `target/classes`, where the versioned classes aren't visible. Because the two adapters are public classes with no Java 17 counterpart, `jar --validate` reports them ("contains a new public class not found in base entries") and exits with 1. That is intentional: their API takes `MemorySegment`, which Java 17 doesn't have, and the JVM, build tools, and OSGi don't apply the check. On Java 17–21 the classes are simply absent.
 - **Module.** `src/main/java/module-info.java` declares `io.github.jinahya.bit.io`. Surefire runs the unit tests on the module path; Failsafe runs the ITs on the classpath, because JUnit's `@TempDir` would need test-only packages opened.
 - **Maven 3.9+** (enforced by the parent POM).
 

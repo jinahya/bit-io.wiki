@@ -17,7 +17,7 @@ A `BitReader<T>` knows how to decode one `T` from a `BitInput`; a `BitWriter<T>`
 | byte array (sub-byte elements) | `new ByteArrayReader.Signed(lengthSize, elementSize)` / `.Unsigned(...)` / `.Unsigned7(lengthSize)`, and the same nested classes of `ByteArrayWriter` | length-prefixed `byte[]`; each element is `elementSize` bits |
 | string | `new StringReader(lengthSize, charsetName)` / `new StringWriter(lengthSize, charsetName)` | length-prefixed bytes, decoded/encoded in a named charset |
 | ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | 7-bit (`Byte.SIZE - 1`) elements for US-ASCII text; non-ASCII characters become `'?'` |
-| strict ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAsciiStrict(lengthSize)` | same wire format; the writer rejects non-ASCII characters |
+| compressed Unicode string | `StringReader.ofCompressedUnicode(lengthSize)` / `StringWriter.ofCompressedUnicode(lengthSize)` | any text; a 2-bit block type plus UTF-8's payload bits per code point (9/13/18/23 bits) |
 | nullable | `BitReaders.nullable(reader)` / `BitWriters.nullable(writer)` | wraps another reader/writer and prefixes a 1-bit presence flag |
 | value filter | extend `FilterBitReader<T, U>` / `FilterBitWriter<T, U>` | maps values before/after delegating to another reader/writer |
 
@@ -51,17 +51,32 @@ final String back = input.readObject(reader);
 
 ### ASCII strings
 
-For ASCII text, the `ofAscii(lengthSize)` variants pack each character into 7 bits instead of 8.
+For ASCII text, `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` pack each character into 7 bits instead of 8.
 
-`StringWriter.ofAscii(lengthSize)` encodes with `String.getBytes(US-ASCII)`, which **silently replaces** every character that can't be mapped to ASCII — including an unpaired surrogate — with `'?'`. `"é"` is read back as `"?"`, indistinguishable from a literal question mark.
+The value **must consist of US-ASCII characters** (`U+0000`–`U+007F`); making sure of that is the caller's responsibility. The writer encodes with `String.getBytes(US-ASCII)`, which **silently replaces** every other character — including an unpaired surrogate — with `'?'`. `"é"` is read back as `"?"`, indistinguishable from a literal question mark, and no reader can detect it afterwards. Validate the text before writing it if it might not be ASCII, or use one of the codecs below.
 
-When that substitution would hide a bug, use `StringWriter.ofAsciiStrict(lengthSize)`. It writes exactly the same bits as `ofAscii` for ASCII input (so `StringReader.ofAscii` reads it), but throws `IllegalArgumentException` — naming the offending character and its index — **before writing any bits** when the value contains a character above `U+007F`:
+### Compressed Unicode strings
+
+For text that may contain any character, `StringReader.ofCompressedUnicode(lengthSize)` / `StringWriter.ofCompressedUnicode(lengthSize)` store each code point as a 2-bit block type followed by UTF-8's payload bits, without UTF-8's marker bits. The length prefix counts code points.
+
+| Code points | ofAscii | ofCompressedUnicode | UTF-8 (`new StringWriter(n, "UTF-8")`) |
+|-------------|---------|---------------------|-----------------------------------------|
+| `U+0000`–`U+007F` | **7** | 9 | 8 |
+| `U+0080`–`U+07FF` | — | **13** | 16 |
+| `U+0800`–`U+FFFF` | — | **18** | 24 |
+| `U+10000`–`U+10FFFF` | — | **23** | 32 |
+
+(bits per character)
 
 ```java
-final BitWriter<String> writer = StringWriter.ofAsciiStrict(8);
-output.writeObject(writer, "ASCII only");   // ok
-output.writeObject(writer, "caf\u00e9");     // IllegalArgumentException, nothing written
+final BitWriter<String> writer = StringWriter.ofCompressedUnicode(8);
+output.writeObject(writer, "caf\u00e9 \ud55c\uae00");
+output.align(1);
+
+final String back = input.readObject(StringReader.ofCompressedUnicode(8));
 ```
+
+The format is specific to bit-io: it is neither UTF-8 nor compatible with `ofAscii` (each character carries the extra 2-bit type). Choose by content: `ofAscii` for text that is ASCII by contract, `ofCompressedUnicode` for non-ASCII-heavy text inside your own bit format, and plain UTF-8 for mostly-ASCII text or bytes other systems must read. Writing rejects a value with an unpaired surrogate with `IllegalArgumentException` before writing any bits.
 
 ### Nullable values
 

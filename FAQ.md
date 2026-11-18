@@ -46,7 +46,7 @@ You probably imported both `com.github.jinahya.bit.io.*` and `java.io.*`; both p
 
 ### My ASCII strings come back with `?` in them.
 
-`StringWriter.ofAscii(...)` silently replaces characters that aren't US-ASCII with `'?'`. Use `StringWriter.ofAsciiStrict(...)` to get an `IllegalArgumentException` instead (nothing is written), or use `new StringWriter(lengthSize, "UTF-8")` for non-ASCII text. See [[Objects#ascii-strings|Objects]].
+`StringWriter.ofAscii(...)` requires US-ASCII text; it silently writes every other character as `'?'`, and readers can't tell that apart from a real question mark. Ensuring ASCII input is the caller's job — validate before writing, or use `StringWriter.ofCompressedUnicode(...)` or `new StringWriter(lengthSize, "UTF-8")` for text that may contain other characters. See [[Objects#ascii-strings|Objects]].
 
 ### `getCount()` on my input is one more than on my output.
 

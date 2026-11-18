@@ -15,7 +15,7 @@ A `BitReader<T>` knows how to decode one `T` from a `BitInput`; a `BitWriter<T>`
 |------|-----------------|-------|
 | byte array | `new ByteArrayReader.Signed8(lengthSize)` / `new ByteArrayWriter.Signed8(lengthSize)` | length-prefixed `byte[]` of full 8-bit elements |
 | byte array (sub-byte elements) | `new ByteArrayReader.Signed(lengthSize, elementSize)` / `.Unsigned(...)` / `.Unsigned7(lengthSize)`, and the same nested classes of `ByteArrayWriter` | length-prefixed `byte[]`; each element is `elementSize` bits |
-| string | `new StringReader(lengthSize, charsetName)` / `new StringWriter(lengthSize, charsetName)` | length-prefixed bytes, decoded/encoded in a named charset |
+| string | `new StringReader(lengthSize, charset)` / `new StringWriter(lengthSize, charset)` | length-prefixed bytes, decoded/encoded in a `java.nio.charset.Charset` |
 | ASCII string | `StringReader.ofAscii(lengthSize)` / `StringWriter.ofAscii(lengthSize)` | 7-bit (`Byte.SIZE - 1`) elements for US-ASCII text; non-ASCII characters become `'?'` |
 | compressed Unicode string | `StringReader.ofCompressedUnicode(lengthSize)` / `StringWriter.ofCompressedUnicode(lengthSize)` | any text; a 2-bit block type plus UTF-8's payload bits per code point (9/13/18/23 bits) |
 | nullable | `BitReaders.nullable(reader)` / `BitWriters.nullable(writer)` | wraps another reader/writer and prefixes a 1-bit presence flag |
@@ -39,13 +39,15 @@ final byte[] back = input.readObject(reader);
 ### String
 
 ```java
-final BitWriter<String> writer = new StringWriter(16, "UTF-8");
+final BitWriter<String> writer = new StringWriter(16, StandardCharsets.UTF_8);
 output.writeObject(writer, "héllo");
 output.align(1);
 
-final BitReader<String> reader = new StringReader(16, "UTF-8");
+final BitReader<String> reader = new StringReader(16, StandardCharsets.UTF_8);
 final String back = input.readObject(reader);
 ```
+
+> **Charset names are deprecated.** Since 5.1, the constructors take a `Charset`. The old `(int, String charsetName)` constructors are `@Deprecated(forRemoval = true)`: they still work, and resolve the name with `Charset.forName`, but they will be removed in a future version. Replace `new StringWriter(16, "UTF-8")` with `new StringWriter(16, StandardCharsets.UTF_8)`, or `Charset.forName(name)` for other charsets.
 
 > **Imports:** `com.github.jinahya.bit.io.StringReader` / `StringWriter` share their simple names with `java.io.StringReader` / `java.io.StringWriter`. If you import both packages with wildcards (`com.github.jinahya.bit.io.*` and `java.io.*`), the names are ambiguous and won't compile; import the bit-io classes explicitly.
 
@@ -59,8 +61,8 @@ The value **must consist of US-ASCII characters** (`U+0000`–`U+007F`); making 
 
 For text that may contain any character, `StringReader.ofCompressedUnicode(lengthSize)` / `StringWriter.ofCompressedUnicode(lengthSize)` store each code point as a 2-bit block type followed by UTF-8's payload bits, without UTF-8's marker bits. The length prefix counts code points.
 
-| Code points | ofAscii | ofCompressedUnicode | UTF-8 (`new StringWriter(n, "UTF-8")`) |
-|-------------|---------|---------------------|-----------------------------------------|
+| Code points | ofAscii | ofCompressedUnicode | UTF-8 (`new StringWriter(n, StandardCharsets.UTF_8)`) |
+|-------------|---------|---------------------|------------------------------------------------------|
 | `U+0000`–`U+007F` | **7** | 9 | 8 |
 | `U+0080`–`U+07FF` | — | **13** | 16 |
 | `U+0800`–`U+FFFF` | — | **18** | 24 |
@@ -84,12 +86,12 @@ Wrap any reader/writer to make it tolerate `null`. A single leading bit records 
 
 ```java
 final BitWriter<String> writer =
-        BitWriters.nullable(new StringWriter(16, "UTF-8"));
+        BitWriters.nullable(new StringWriter(16, StandardCharsets.UTF_8));
 output.writeObject(writer, maybeNull); // works whether or not maybeNull == null
 output.align(1);
 
 final BitReader<String> reader =
-        BitReaders.nullable(new StringReader(16, "UTF-8"));
+        BitReaders.nullable(new StringReader(16, StandardCharsets.UTF_8));
 final String back = input.readObject(reader); // may be null
 ```
 
@@ -117,7 +119,7 @@ For a no-op wrapper, use `FilterBitReaders.identity(delegate)` / `FilterBitWrite
 ```java
 final BitReader<String> reader =
         FilterBitReaders.mapping(FilterBitReaders.mapping(input -> input.readUnsignedInt(3), v -> v + 4), String::valueOf);
-final BitWriter<String> writer = FilterBitWriters.mapping(new StringWriter(8, "UTF-8"), String::trim);
+final BitWriter<String> writer = FilterBitWriters.mapping(new StringWriter(8, StandardCharsets.UTF_8), String::trim);
 ```
 
 ## Writing your own `BitReader` / `BitWriter`

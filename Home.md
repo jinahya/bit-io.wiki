@@ -12,7 +12,8 @@ output.align(1);                    // flush the trailing partial byte
 
 - **Maven Central:** [`io.github.jinahya:bit-io`](https://central.sonatype.com/artifact/io.github.jinahya/bit-io)
 - **License:** Apache License 2.0
-- **Minimum runtime:** Java **17** (Java 1.3–16: use 4.2.1)
+- **Minimum runtime:** Java **17** (Java 1.3–16: use 4.2.1); the `MemorySegment` adapters need Java 22
+- **Module:** `io.github.jinahya.bit.io`
 - **Javadoc:** https://javadoc.io/doc/io.github.jinahya/bit-io
 
 ## Documentation

@@ -25,9 +25,13 @@ new DataByteOutput(java.io.DataOutput target);
 new StreamByteOutput(java.io.OutputStream target);
 
 BufferByteOutput.from(java.nio.channels.WritableByteChannel channel); // blocking channels
+
+new SegmentByteOutput(java.lang.foreign.MemorySegment target); // Java 22+
 ```
 
 `BufferByteOutput.from(channel)` writes each byte through to the channel (one channel write per byte). **The channel must be in blocking mode — that is the caller's responsibility.** A channel write that writes no bytes is retried immediately, with no pause and no limit, until the byte is accepted; with a non-blocking channel, `write(int)` busy-waits at full CPU. No bytes are lost or duplicated by those retries.
+
+`SegmentByteOutput` writes the segment from offset `0` on; `getOffset()` returns the number of bytes written so far. Offsets are `long`s, so the segment may be larger than a `ByteBuffer`'s 2 GiB, and it may be on-heap, native, or memory-mapped. Writing past the end of the segment throws `IOException`; writing to a read-only segment throws its `IllegalArgumentException`. The class is in the Java 22 part of the multi-release jar (since 5.1); on older runtimes it doesn't exist.
 
 ## 2. Create a `BitOutput`
 

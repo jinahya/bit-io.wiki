@@ -18,7 +18,7 @@ bit-io is organized as **two layers**. You compose a bit-level reader/writer on 
    └────────┬────────┘
             │
             ▼
-   byte[] · ByteBuffer · DataInput/Output · InputStream/OutputStream · Channel
+   byte[] · ByteBuffer · MemorySegment · DataInput/Output · InputStream/OutputStream · Channel
 ```
 
 ## The byte layer — `ByteInput` / `ByteOutput`
@@ -32,8 +32,9 @@ These two interfaces abstract a source and sink of **octets** (one byte at a tim
 | `java.io.DataInput` / `DataOutput` | `DataByteInput` | `DataByteOutput` |
 | `java.io.InputStream` / `OutputStream` | `StreamByteInput` | `StreamByteOutput` |
 | `java.nio.channels` byte channel | `BufferByteInput.from(ReadableByteChannel)` | `BufferByteOutput.from(WritableByteChannel)` |
+| `java.lang.foreign.MemorySegment` (Java 22+) | `SegmentByteInput` | `SegmentByteOutput` |
 
-See [[Reading]] and [[Writing]] for constructor details. You can also implement `ByteInput`/`ByteOutput` yourself to target any other medium.
+The `MemorySegment` adapters are in the Java 22 part of the multi-release jar (since 5.1), so they exist only when running on Java 22 or later. See [[Reading]] and [[Writing]] for constructor details. You can also implement `ByteInput`/`ByteOutput` yourself to target any other medium.
 
 ## The bit layer — `BitInput` / `BitOutput`
 

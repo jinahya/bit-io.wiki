@@ -26,6 +26,18 @@ implementation "io.github.jinahya:bit-io:${bitIoVersion}"
 
 > Check [Maven Central](https://central.sonatype.com/artifact/io.github.jinahya/bit-io) for the newest version.
 
+### Java modules
+
+Since 5.1, the jar is a named module, `io.github.jinahya.bit.io` (the same name 5.0 had as an automatic module). It depends only on `java.base` and exports every package:
+
+```java
+module my.app {
+    requires io.github.jinahya.bit.io;
+}
+```
+
+The jar is also an OSGi bundle (`io.github.jinahya.bit-io`).
+
 ### Java 1.3–16
 
 bit-io 5.0 requires Java 17. **4.2.1** is the last release for older runtimes; it also publishes retro-translated artifacts for Java 1.3 and 1.4:

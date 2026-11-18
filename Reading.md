@@ -23,11 +23,15 @@ new DataByteInput(java.io.DataInput source);
 new StreamByteInput(java.io.InputStream source);
 
 BufferByteInput.from(java.nio.channels.ReadableByteChannel channel); // blocking channels
+
+new SegmentByteInput(java.lang.foreign.MemorySegment source); // Java 22+
 ```
 
 `BufferByteInput.from(channel)` reads through the channel as octets are requested (one channel read per byte, so wrap the channel in a buffering layer when throughput matters).
 
 **The channel must be in blocking mode — that is the caller's responsibility.** A channel read that reads no bytes is retried immediately, with no pause and no limit, until at least one byte arrives or the channel reaches its end. With a non-blocking channel, `read()` therefore busy-waits, occupying the calling thread at full CPU until data is available. No bytes are lost or duplicated by those retries.
+
+`SegmentByteInput` reads the segment from offset `0` on; `getOffset()` returns the number of bytes read so far. Offsets are `long`s, so the segment may be larger than a `ByteBuffer`'s 2 GiB, and it may be on-heap, native, or memory-mapped. Reading past the end of the segment throws `EOFException`. The class is in the Java 22 part of the multi-release jar (since 5.1); on older runtimes it doesn't exist.
 
 ## 2. Create a `BitInput`
 

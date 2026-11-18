@@ -64,6 +64,16 @@ No. The exception reaches you unchanged, but the output's state afterwards is un
 
 No. bit-io does not own the underlying source/sink. After your final `align(...)`, you are responsible for flushing and closing the `OutputStream`, `ByteBuffer`, channel, etc.
 
-### Lambdas don't compile for my `BitReader`/`BitWriter`.
+### Can I use lambdas for `BitReader`/`BitWriter`?
 
-The library targets **Java 1.6**, so the published examples use named classes. If you build against Java 8+ you can use lambdas in your own code, or switch to the Java 8+ rewrite, [bit-io2](https://github.com/jinahya/bit-io2).
+Yes. Since 5.0 the library requires Java 17, and `BitReader`, `BitWriter`, the primitive reader/writer pairs, `ByteInput`, and `ByteOutput` are `@FunctionalInterface`s:
+
+```java
+final BitWriter<Integer> writer = (output, value) -> output.writeUnsignedInt(3, value);
+final BitReader<Integer> reader = input -> input.readUnsignedInt(3);
+final ByteInput source = inputStream::read;
+```
+
+### I moved to 5.0 and `com.github.jinahya.bit.io.miscellaneous.Leb128Writer` (or another codec) is gone.
+
+The deprecated aliases were removed in 5.0. Import the same class name from its subpackage — `itu`, `ietf`, or `w3c` — and recompile; see [[Miscellaneous Codecs]]. Wire formats didn't change.

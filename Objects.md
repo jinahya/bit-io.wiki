@@ -112,11 +112,17 @@ final BitReader<String> reader =
         };
 ```
 
-For a no-op wrapper, use `FilterBitReaders.identity(delegate)` / `FilterBitWriters.identity(delegate)`.
+For a no-op wrapper, use `FilterBitReaders.identity(delegate)` / `FilterBitWriters.identity(delegate)`. To map values with a function instead of a subclass, use `FilterBitReaders.mapping(delegate, mapper)` / `FilterBitWriters.mapping(delegate, mapper)`; mappings compose by nesting:
+
+```java
+final BitReader<String> reader =
+        FilterBitReaders.mapping(FilterBitReaders.mapping(input -> input.readUnsignedInt(3), v -> v + 4), String::valueOf);
+final BitWriter<String> writer = FilterBitWriters.mapping(new StringWriter(8, "UTF-8"), String::trim);
+```
 
 ## Writing your own `BitReader` / `BitWriter`
 
-Implement the two interfaces as **named classes** (the library targets Java 1.6, so no lambdas). Encode each field with the primitive bit methods; the reader mirrors the writer field-for-field.
+Implement the two interfaces — as lambdas for a single field, or as **named classes** when there are several. Encode each field with the primitive bit methods; the reader mirrors the writer field-for-field.
 
 ```java
 // domain type

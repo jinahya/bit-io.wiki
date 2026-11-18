@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Java **1.6** or later at runtime.
+- Java **17** or later at runtime. (For Java 1.3–16, use **4.2.1**; see below.)
 - A build tool that can resolve dependencies from Maven Central.
 - No runtime dependencies.
 
@@ -26,25 +26,16 @@ implementation "io.github.jinahya:bit-io:${bitIoVersion}"
 
 > Check [Maven Central](https://central.sonatype.com/artifact/io.github.jinahya/bit-io) for the newest version.
 
-### Legacy JVM classifiers
+### Java 1.3–16
 
-Retro-translated artifacts are also published for older JVMs:
-
-```xml
-<dependency>
-    <groupId>io.github.jinahya</groupId>
-    <artifactId>bit-io</artifactId>
-    <version>${bit-io.version}</version>
-    <classifier>retrotranslated13</classifier>
-</dependency>
-```
+bit-io 5.0 requires Java 17. **4.2.1** is the last release for older runtimes; it also publishes retro-translated artifacts for Java 1.3 and 1.4:
 
 ```xml
 <dependency>
     <groupId>io.github.jinahya</groupId>
     <artifactId>bit-io</artifactId>
-    <version>${bit-io.version}</version>
-    <classifier>retrotranslated14</classifier>
+    <version>4.2.1</version>
+    <classifier>retrotranslated13</classifier> <!-- or retrotranslated14; omit for Java 1.6+ -->
 </dependency>
 ```
 

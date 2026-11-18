@@ -12,10 +12,8 @@ output.align(1);                    // flush the trailing partial byte
 
 - **Maven Central:** [`io.github.jinahya:bit-io`](https://central.sonatype.com/artifact/io.github.jinahya/bit-io)
 - **License:** Apache License 2.0
-- **Minimum runtime:** Java **1.6**
-- **Legacy JVM artifacts:** `retrotranslated13` and `retrotranslated14` classifiers
+- **Minimum runtime:** Java **17** (Java 1.3–16: use 4.2.1)
 - **Javadoc:** https://javadoc.io/doc/io.github.jinahya/bit-io
-- **Java 8+ flavored rewrite:** [bit-io2](https://github.com/jinahya/bit-io2)
 
 ## Documentation
 
@@ -32,4 +30,4 @@ output.align(1);                    // flush the trailing partial byte
 | [[FAQ]] | Common pitfalls and gotchas. |
 | [[Building]] | Building and testing bit-io itself: JDK, Maven profiles, CI. |
 
-> **A note on Java 1.6:** the library targets Java 1.6, so `BitReader`/`BitWriter` implementations in these examples are written as **named classes**, not lambdas. If you are on Java 8+, consider [bit-io2](https://github.com/jinahya/bit-io2).
+> **Lambdas welcome:** `BitReader`, `BitWriter`, the primitive reader/writer pairs, `ByteInput`, and `ByteOutput` are functional interfaces, so small codecs can be lambdas or method references; the examples use named classes where a codec has several fields.

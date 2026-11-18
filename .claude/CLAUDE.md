@@ -10,7 +10,7 @@ The library source lives in the sibling clone `../bit-io` (`/Users/onacit/gitcl/
 
 ## What `bit-io` is
 
-`bit-io` is a Java **1.6+** library (Maven coordinates `io.github.jinahya:bit-io`, Apache-2.0) for reading and writing **non-octet-aligned** values, such as a 1-bit boolean or a 17-bit unsigned int. A Java 8+ flavored rewrite lives at `jinahya/bit-io2`. Because this library targets Java 1.6, wiki examples should avoid lambdas and use named `BitReader`/`BitWriter` classes.
+`bit-io` is a Java **17+** library since 5.0 (Maven coordinates `io.github.jinahya:bit-io`, Apache-2.0; 4.2.1 is the last release for Java 1.3–16) for reading and writing **non-octet-aligned** values, such as a 1-bit boolean or a 17-bit unsigned int. Since 5.0 it also contains what `jinahya/bit-io-ext` used to add (`java.util.UUID` codecs, mapping filters). Wiki examples may use lambdas for single-field codecs and named `BitReader`/`BitWriter` classes for multi-field ones.
 
 Core model:
 

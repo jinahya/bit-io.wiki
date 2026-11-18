@@ -4,14 +4,15 @@ This page is for working on bit-io itself. To *use* the library, see [[Getting S
 
 ## Requirements
 
-- **JDK 8** to build (what CI uses). The main sources target Java **1.6** (`maven.compiler.source` = `1.6`): JDK 9–11 still compile it with deprecation warnings, while JDK 12 and later reject source/target `6` outright. The tests are compiled for Java 8.
+- **JDK 25.** Main sources compile with `--release 17` (the jar runs on Java 17+), which also checks every reference against the Java 17 API; tests compile with `--release 25`. The enforcer requires JDK 25 to build.
 - **Maven 3.9+** (enforced by the parent POM).
 
 ```sh
-JAVA_HOME=/path/to/jdk8 mvn verify
+mvn verify                    # or ./mvnw verify
+mvn -Pjapicmp package         # compares the public API with the previous release
 ```
 
-`verify` runs the unit tests (Surefire), the integration tests (Failsafe, `*IT`), the API signature checks for Java 1.5 and Android API level 9, and builds the retro-translated artifacts.
+`verify` runs the unit tests (Surefire) and the integration tests (Failsafe, `*IT`). `WireFormatBaselineTest` pins every codec's bytes to those written by the released 4.2.1.
 
 ## Integration tests and live standards documents
 
@@ -29,10 +30,9 @@ This sets the `bit-io.it.live-sources` system property for Failsafe; each IT the
 
 ## Kotlin compatibility profiles
 
-Two profiles compile and run Kotlin tests (`src/test/kotlin-compat-*`) against the Java API, to catch changes that break Kotlin callers (overload resolution, SAM conversion, nullability):
+A profile compiles and runs Kotlin tests (`src/test/kotlin-compat-2.4.20-Beta1`) against the Java API, to catch changes that break Kotlin callers (overload resolution, SAM conversion, nullability):
 
 ```sh
-mvn -Pkotlin-compat-1.3.72 test
 mvn -Pkotlin-compat-2.4.20-Beta1 test
 ```
 
@@ -42,6 +42,6 @@ Run `mvn clean` before switching back to a build without a Kotlin profile; other
 
 | Workflow | Trigger | What it runs |
 |----------|---------|--------------|
-| **Java CI** (`maven.yml`) — `build` | push, pull request | `mvn verify` on Java 8 |
-| **Java CI** (`maven.yml`) — `kotlin-compat` | push, pull request | `mvn -P<profile> test` per Kotlin profile: 1.3.72 on Java 8, 2.4.20-Beta1 on Java 11; fails if any `Kotlin*CompatibilityTest` didn't run; uploads `surefire-reports-<profile>` |
-| **Live Sources** (`live-sources.yml`) | manual, weekly (Monday 00:00 UTC) | `mvn -Plive-sources verify` on Java 8 |
+| **Java CI** (`maven.yml`) — `build` | push, pull request | `mvn verify` on Java 25 |
+| **Java CI** (`maven.yml`) — `kotlin-compat` | push, pull request | `mvn -P<profile> test` per Kotlin profile: 2.4.20-Beta1 on Java 25; fails if any `Kotlin*CompatibilityTest` didn't run; uploads `surefire-reports-<profile>` |
+| **Live Sources** (`live-sources.yml`) | manual, weekly (Monday 00:00 UTC) | `mvn -Plive-sources verify` on Java 25 |
